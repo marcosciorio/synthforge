@@ -124,7 +124,7 @@ def adapter_fold():
     import os
     m = json.load(open(os.path.join(K.DIR_FOLD, "fold_map.json")))
     if m.get("variante") != K.VARIANTE_ADAPTER:
-        raise RuntimeError("fold adapters were trained with another variant: run p01_fold_adapters.py again")
+        raise RuntimeError("fold adapters were trained with another variant: run p02_fold_adapters.py again")
     modelli = {k: carica_adapter(os.path.join(K.DIR_FOLD, f"fold{k}.pt")) for k in range(K.N_FOLD)}
     return {n: modelli[k] for n, k in m["fold_map"].items()}
 

@@ -24,7 +24,7 @@ CAMPI = ("nome", "metodo", "k")
 
 def esegui(limite):
     import engine as M
-    from p05_final_test import preset_vero
+    from p08_test_base import preset_vero
 
     passi = json.load(open(K.PARAMETRI))["n_passi"]
     b = M.carica_tutto()

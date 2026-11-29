@@ -2,7 +2,7 @@
 
 Code of my Master's thesis in Computer Engineering (Sound Engineering) at the University of Naples Federico II, co-supervised at Queen Mary University of London.
 
-The system generates a preset for the TAL-NoiseMaker synthesizer from a text description of the sound, for example *"a warm analog pad"*. A generative model based on conditional flow matching produces the 63 synthesizer parameters from a CLAP audio embedding. At inference time the condition comes from the text: a text adapter maps the CLAP text embedding into the audio embedding space, and generation can also restart from the closest human-made preset in a reference library. **SynthForge**, an AU/VST3 plugin, brings the system into a DAW.
+The system generates a preset for the TAL-NoiseMaker synthesizer from a text description of the sound, for example *"a warm analog pad"*. A generative model based on conditional flow matching produces the 63 synthesizer parameters from a CLAP audio embedding. At inference time the condition comes from the text: an adapter maps the CLAP text embedding into the audio embedding space, and generation can also restart from the closest human-made preset in a reference library. The adapter is a kernel (Nadaraya-Watson) regression: for a new sentence it returns the weighted mean of the audio embeddings of the most similar sentences in a memory of described presets; it was chosen on a development set among six forms (translation, affine maps, ridge, Procrustes, kernel). **SynthForge**, an AU/VST3 plugin, brings the system into a DAW.
 
 ## Repository structure
 
@@ -12,8 +12,8 @@ The folders follow the stages of the project.
 |---|---|
 | `dataset_creation` | Synthetic preset generation (sampling priors and logical constraints), rendering of the handcrafted presets, Kaggle notebook that builds the training shards with CLAP embeddings |
 | `captioning` | Algorithmic captioner with a closed vocabulary, and the analyses behind its thresholds |
-| `model` | Training notebook of the flow matching model, text adapter, contrastive adapter experiment, inference server of SynthForge |
-| `evaluation` | Evaluation: shared rendering and metrics code, final test scripts (`final_test/p00`–`p12`) |
+| `model` | Training notebook of the flow matching model, affine and contrastive adapters (candidate forms), inference server of SynthForge (kernel adapter) |
+| `evaluation` | Evaluation: shared rendering and metrics code, and the evaluation scripts in the order in which they run (`final_test/p01`–`p20`, described in `final_test/README.md`) |
 | `listening_test` | Website used to collect human descriptions of the test sounds (FastAPI backend, React frontend) |
 | `plugin` | SynthForge plugin (C++, JUCE): sends the generated parameters to TAL-NoiseMaker as MIDI control-change messages |
 
@@ -35,7 +35,7 @@ Datasets, trained weights and the Listening Test responses are not included in t
 ./run_all.sh           # quick run on two presets, then the full run
 ```
 
-The script runs prompt preparation, fold adapters, step check, development grid, parameter selection, test and analysis. Scripts `p07`–`p12` contain the additional analyses and run separately.
+The script runs the four stages of the evaluation in order: preparation (`p01`–`p03`), choice of the model on the development set (`p04`–`p07`), test on the 122 sounds (`p08`–`p13`) and analysis (`p14`–`p19`). `final_test/README.md` explains each stage.
 
 **Plugin.** From `plugin`:
 
@@ -44,7 +44,7 @@ cmake -B build -DSYNTHFORGE_PROJECT_ROOT="/path/to/this/repository"
 cmake --build build --config Release
 ```
 
-The plugin starts the inference server (`model/kaggle_training_cfm/synthforge_server.py`) with the Python environment in `synth/` under the project root. Load the preset produced by `generate_midi_setup_preset.py` in TAL-NoiseMaker once, so that the control-change messages are mapped to the synthesizer parameters (see `MIDI_CC_MAPPING.md`).
+The plugin starts the inference server (`model/kaggle_training_cfm/synthforge_server.py`) with the Python environment in `synth/` under the project root. The server reads the kernel adapter from `model/kaggle_training_cfm/adapter_kernel.npz`, a copy of `evaluation/final_test/results/adapter_v2/kernel_final.npz` produced by `p09_test_kernel.py`. Load the preset produced by `generate_midi_setup_preset.py` in TAL-NoiseMaker once, so that the control-change messages are mapped to the synthesizer parameters (see `MIDI_CC_MAPPING.md`).
 
 **Listening Test.** Backend: `uvicorn main:app` in `listening_test/backend`. Frontend: `npm install` and `npm run dev` in `listening_test/frontend`.
 

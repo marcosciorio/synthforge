@@ -22,7 +22,7 @@ OUT_CSV = os.path.join(K.DIR_ANALISI, "random_any_category_means.csv")
 
 def esegui():
     import engine as M
-    from p05_final_test import preset_vero
+    from p08_test_base import preset_vero
     b = M.carica_tutto()
     prompt = json.load(open(K.PROMPT_TEST))
     fatte = M.chiavi_fatte(OUT_JSONL, ("nome", "j"))

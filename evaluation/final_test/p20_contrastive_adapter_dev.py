@@ -40,7 +40,7 @@ def addestra_fold():
     folds = np.array_split(preset, K.N_FOLD)
     fold_map = {str(n): k for k, f in enumerate(folds) for n in f}
     vecchia = json.load(open(os.path.join(K.DIR_FOLD, "fold_map.json")))["fold_map"]
-    assert vecchia == fold_map, "folds differ from p01"
+    assert vecchia == fold_map, "folds differ from p02"
     torch.manual_seed(0)
     cos_fuori = []
     for k, f in enumerate(folds):

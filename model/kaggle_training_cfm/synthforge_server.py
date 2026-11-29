@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inference server for the SynthForge plugin (CLAP, text adapter and CFM model).
+"""Inference server for the SynthForge plugin (CLAP, kernel adapter and CFM model).
 
 Local TCP server on 127.0.0.1:51027 with a line-based JSON protocol:
 one JSON request per line, one JSON response per line.
@@ -29,7 +29,9 @@ if not hasattr(np, "_core"):
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 CKPT_PATH = os.path.join(SCRIPT_DIR, "cfm_final.pt")
 CLAP_CKPT = os.path.join(SCRIPT_DIR, "music_audioset_epoch_15_esc_90.14.pt")
-ADAPTER_PATH = os.path.join(SCRIPT_DIR, "adapter_aug_space.pt")
+# Kernel adapter (Nadaraya-Watson): memory of the 3759 sentences of D_ref with their audio embeddings and the
+# temperature tau. It is evaluation/final_test/results/adapter_v2/kernel_final.npz (p09_test_kernel.py), copied here.
+ADAPTER_PATH = os.path.join(SCRIPT_DIR, "adapter_kernel.npz")
 EMB_NPZ = os.path.join(SCRIPT_DIR, "adapter_embeddings.npz")
 JSON_DIR = os.path.join(SCRIPT_DIR, "..", "..", "data", "Dataset_TAL_48kHz", "not_in_pool", "json")
 CAPTION_DIR = os.path.join(SCRIPT_DIR, "..", "..", "data", "Dataset_TAL_48kHz", "not_in_pool", "captions")
@@ -40,8 +42,8 @@ CLAP_SR = 48000
 DEFAULT_STEPS = 50
 DEFAULT_S_DIRETTA = 1.0
 DEFAULT_S_ADAPTER = 2.0
-DEFAULT_S_RETRIEVAL = 3.0
-DEFAULT_T_STAR = 0.5
+DEFAULT_S_RETRIEVAL = 2.0     # chosen on the development set with the kernel adapter (p07_kernel_grid.py)
+DEFAULT_T_STAR = 0.3          # chosen on the development set with the kernel adapter (p07_kernel_grid.py)
 DEFAULT_TAU = None
 DEFAULT_S_MEMORY = DEFAULT_S_RETRIEVAL
 DEFAULT_S_AUDIO = DEFAULT_S_ADAPTER
@@ -125,6 +127,21 @@ class TextAdapter(nn.Module):
 
     def forward(self, t: torch.Tensor) -> torch.Tensor:
         return F.normalize(t @ self.W.T + self.b, dim=-1)
+
+
+class KernelAdapter:
+    """Kernel adapter: g(t) = sum_i softmax(cos(t, t_i) / tau) a_i over the sentences in memory, then normalised.
+    Same formula as evaluation/final_test/p06_adapter_selection.KernelAdapter."""
+
+    def __init__(self, path: str):
+        d = np.load(path)
+        self.T = F.normalize(torch.from_numpy(d["T"]).float(), dim=-1).to(DEVICE)
+        self.A = torch.from_numpy(d["A"]).float().to(DEVICE)
+        self.tau = float(d["tau"])
+
+    def __call__(self, e: torch.Tensor) -> torch.Tensor:
+        w = torch.softmax((e.float() @ self.T.T) / self.tau, dim=-1)
+        return F.normalize(w @ self.A, dim=-1)
 
 
 class TimeEmbed(nn.Module):
@@ -529,18 +546,11 @@ def load_models():
     CLAP_MODEL = clap
 
     if os.path.isfile(ADAPTER_PATH):
-        print("[..] Loading the text adapter...")
-        ck = torch.load(ADAPTER_PATH, map_location=DEVICE, weights_only=False)
-        adapter = TextAdapter(ck.get("dim", 512)).to(DEVICE)
-        adapter.load_state_dict(ck["state_dict"])
-        adapter.eval()
-        ADAPTER = adapter
-        print(f"[OK] Adapter loaded  "
-              f"(CV: {ck.get('cv_mean', float('nan')):.4f} +/- "
-              f"{ck.get('cv_std', float('nan')):.4f}  "
-              f"baseline: {ck.get('baseline', float('nan')):.4f})")
+        print("[..] Loading the kernel adapter...")
+        ADAPTER = KernelAdapter(ADAPTER_PATH)
+        print(f"[OK] Kernel adapter loaded ({ADAPTER.T.shape[0]} sentences in memory, tau = {ADAPTER.tau})")
     else:
-        print("[--] adapter.pt not found: using raw CLAP text embeddings (no adapter).")
+        print("[--] adapter_kernel.npz not found: using raw CLAP text embeddings (no adapter).")
 
     print("[..] Loading the retrieval presets...")
     if os.path.isfile(EMB_NPZ):

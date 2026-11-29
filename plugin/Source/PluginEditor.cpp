@@ -111,8 +111,8 @@ SynthForgeAudioProcessorEditor::SynthForgeAudioProcessorEditor(SynthForgeAudioPr
     }
 
     styleKnob(stepKnob, 10.0, 200.0, 1.0, 50.0);
-    styleKnob(fideltyKnob, 1.0, 8.0, 0.1, 3.0);
-    styleKnob(retrievalKnob, 0.0, 1.0, 0.01, 0.5);
+    styleKnob(fideltyKnob, 1.0, 8.0, 0.1, 2.0);        // guidance scale s = 2 in every mode (kernel adapter, p07_kernel_grid.py)
+    styleKnob(retrievalKnob, 0.0, 1.0, 0.01, 0.3);     // restart time t* = 0.3 (kernel adapter, p07_kernel_grid.py)
     styleKnob(memoryKnob, 0.0, 1.0, 0.01, 0.0);
     for (auto* k : { &stepKnob, &fideltyKnob, &retrievalKnob, &memoryKnob })
         mainPage.addAndMakeVisible(k);
@@ -275,7 +275,7 @@ SynthForgeAudioProcessorEditor::SynthForgeAudioProcessorEditor(SynthForgeAudioPr
         "UNDO / REDO (the arrow buttons)\n"
         "Step back and forward through everything you've generated in this session.\n\n"
         "EXAMPLES\n"
-        "  - \"a warm analog pad\" with Memory=0, Retrieval=0.5 -> finds the closest "
+        "  - \"a warm analog pad\" with Memory=0, Retrieval=0.3 -> finds the closest "
         "pad-like preset and lightly regenerates it toward your description.\n"
         "  - Generate something, then type \"brighter, more aggressive\" with Memory=0.6 "
         "-> keeps the character of what you just made, pushed in that direction.\n"
@@ -514,7 +514,7 @@ void SynthForgeAudioProcessorEditor::applyFidelityDefault()
     if (mode == fidelityMode)
         return;
     fidelityMode = mode;
-    fideltyKnob.setValue(fromNoise ? 2.0 : 3.0, juce::sendNotificationSync);
+    fideltyKnob.setValue(fromNoise ? 2.0 : 2.0, juce::sendNotificationSync);   // s = 2 from noise and from a preset
 }
 
 void SynthForgeAudioProcessorEditor::refreshPromptFromChoices()

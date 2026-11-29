@@ -7,7 +7,7 @@ import numpy as np, pandas as pd, soundfile as sf
 import config as K
 from config import C
 import engine as M
-from p05_final_test import preset_vero
+from p08_test_base import preset_vero
 
 OUT = os.path.join(K.RISULTATI, "fixed_preset.jsonl")
 b = M.carica_tutto()
