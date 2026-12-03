@@ -44,8 +44,10 @@ void SynthForgeAudioProcessor::ensureServerRunning()
     if (root.isEmpty())
         root = juce::String(juce::CharPointer_UTF8(SYNTHFORGE_PROJECT_ROOT));
    #endif
+    // Default: the folder created by the installer (~/Library/Application Support/SynthForge on macOS)
     if (root.isEmpty())
-        return;
+        root = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
+                   .getChildFile("Application Support").getChildFile("SynthForge").getFullPathName();
     juce::File pythonBin(root + "/synth/bin/python3");
     juce::File script(root + "/model/kaggle_training_cfm/synthforge_server.py");
     if (! pythonBin.existsAsFile() || ! script.existsAsFile())

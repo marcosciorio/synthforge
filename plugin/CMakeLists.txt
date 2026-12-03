@@ -15,7 +15,8 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(JUCE)
 
-set(SYNTHFORGE_PROJECT_ROOT "" CACHE PATH "Root folder of the project (Python environment and inference server)")
+set(SYNTHFORGE_PROJECT_ROOT "" CACHE PATH "Root folder of the project (Python environment and inference server); empty = ~/Library/Application Support/SynthForge")
+option(SYNTHFORGE_COPY_AFTER_BUILD "Copy the built plugins to the user's plug-in folders" ON)
 
 juce_add_plugin(SynthForge
     COMPANY_NAME "QMUL"
@@ -28,7 +29,7 @@ juce_add_plugin(SynthForge
     NEEDS_MIDI_INPUT TRUE
     NEEDS_MIDI_OUTPUT TRUE
     EDITOR_WANTS_KEYBOARD_FOCUS TRUE
-    COPY_PLUGIN_AFTER_BUILD TRUE
+    COPY_PLUGIN_AFTER_BUILD ${SYNTHFORGE_COPY_AFTER_BUILD}
 )
 
 target_sources(SynthForge PRIVATE
